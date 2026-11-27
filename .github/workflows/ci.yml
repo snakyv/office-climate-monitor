@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.lock
+          python -m pip install -e ".[dev]"
+      - name: Check code
+        run: |
+          python -m ruff check .
+          python -m ruff format --check .
+      - name: Run tests
+        run: python -m pytest --cov=office_climate --cov-report=term-missing
+      - name: Build package
+        run: python -m build
+      - name: Audit runtime dependencies
+        if: runner.os == 'Linux'
+        run: python -m pip_audit -r requirements.lock

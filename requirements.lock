@@ -1,0 +1,67 @@
+altair==6.3.0
+anyio==4.16.0
+attrs==26.1.0
+cachecontrol==0.15.0
+certifi==2026.11.20
+cffi==2.1.1 ; platform_python_implementation != 'PyPy'
+charset-normalizer==3.5.3
+click==8.5.1
+contourpy==1.4.0
+cryptography==50.0.2
+cycler==0.12.1
+firebase-admin==7.8.0
+fonttools==4.69.1
+google-api-core==2.44.0
+google-auth==2.63.1
+google-cloud-core==2.8.0
+google-cloud-firestore==2.34.1 ; platform_python_implementation != 'PyPy'
+google-cloud-storage==3.17.2
+google-crc32c==1.9.0
+google-resumable-media==2.11.0
+googleapis-common-protos==1.76.0
+grpcio==1.85.4 ; platform_python_implementation != 'PyPy'
+grpcio-status==1.85.4 ; platform_python_implementation != 'PyPy'
+h11==0.16.0
+h2==4.4.1
+hpack==4.2.0
+httpcore==1.0.9
+httpx==0.28.1
+hyperframe==6.1.0
+idna==3.20
+itsdangerous==2.2.0
+jinja2==3.1.6
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+kiwisolver==1.5.1
+markupsafe==3.0.4
+matplotlib==3.11.2
+msgpack==1.2.4
+narwhals==2.29.0
+numpy==2.5.5
+opentelemetry-api==1.45.2
+packaging==26.4
+pandas==3.1.1
+pillow==13.0.0
+proto-plus==1.29.0
+protobuf==7.36.2
+pyarrow==26.0.1
+pyasn1==0.6.5
+pyasn1-modules==0.4.2
+pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+pydeck==0.9.3
+pyjwt==2.15.1
+pyparsing==3.3.3
+python-dateutil==4.0.0
+python-multipart==0.0.34
+referencing==0.37.0
+requests==2.34.2
+rpds-py==2026.9.1
+seaborn==0.13.2
+starlette==1.10.0
+streamlit==1.67.0
+typing-extensions==4.16.0
+tzdata==2026.6
+urllib3==2.8.0
+uvicorn==0.54.0
+watchdog==7.1.1 ; sys_platform != 'darwin'
+websockets==17.4
