@@ -303,6 +303,8 @@ def compression(project: Project, run_id: str) -> None:
             ),
             color=["#087f8c", "#9abac3"],
             horizontal=True,
+            stack=False,
+            y_label="Size · bytes",
         )
     st.dataframe(
         pd.DataFrame(results).drop(columns="verified").round(3), hide_index=True, width="stretch"

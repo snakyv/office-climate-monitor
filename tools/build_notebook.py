@@ -10,7 +10,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-ANALYSIS = """import json
+ANALYSIS = """import os
+
+os.environ["MPLBACKEND"] = "Agg"
+
+import json
 import sys
 from pathlib import Path
 from office_climate.cloud import Cloud, FirebaseGateway
