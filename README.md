@@ -36,13 +36,11 @@ The default simulation covers **three rooms, seven complete local days, one-minu
 
 ## Firebase
 
-The configured project is `office-climate-62707`; its Realtime Database URL is:
+Use the Firebase project configured in `office_climate/config.py` and an authorized Admin SDK service account for that project. Open **Cloud**, enter the root Realtime Database URL in **Database URL**, provide the local path to the service account JSON in **Service account file**, and select **Connect**.
 
-```text
-https://office-climate-62707-default-rtdb.firebaseio.com
-```
+Connection preferences store the database URL and credential file path in the local user configuration directory. Keep the credential file outside the repository. `GOOGLE_APPLICATION_CREDENTIALS` and `FIREBASE_DATABASE_URL` provide environment-based configuration.
 
-Open **Cloud**, enter the path to your service account JSON in **Service account file**, and select **Connect**. The application saves only the URL and file path in the user configuration directory: `%LOCALAPPDATA%\OfficeClimateMonitor\connection.json` on Windows. Keep the key outside the repository. `GOOGLE_APPLICATION_CREDENTIALS` and `FIREBASE_DATABASE_URL` can override these settings.
+The application and notebook validate the service account's project. To adapt the code to another Firebase project, update the project configuration and the project validation in `tools/build_notebook.py`, then rebuild the notebook.
 
 **Upload selected run** writes the selected package, reads it back, verifies the compressed and restored hashes, and then marks it complete. **Download latest** fetches and verifies the latest completed upload. **Run complete check** creates a run, verifies SQLite, uploads it, downloads it and compares the restored dataset with the local bytes.
 
@@ -56,7 +54,9 @@ Open `notebooks/office-climate-analysis.ipynb` through **File → Upload noteboo
 
 Run the local simulation and upload it first, then choose **Runtime → Run all** in Colab. The notebook automatically resolves the latest verified transfer, downloads it from Firebase, validates its schema and hashes, recomputes the statistics and produces a downloadable analysis archive. No run or transfer ID needs to be copied manually. An unavailable cloud dataset causes a failure; it is never replaced with generated fallback data.
 
-The notebook contains a versioned wheel built from this repository and the locked dependency set. It installs them into an isolated Python environment, so existing Colab imports do not require a kernel restart. The service account is passed to the analysis process through stdin, without a credential file or secret command-line argument. The notebook is usable before the GitHub repository has been populated.
+The notebook contains a versioned wheel built from this repository and the locked dependency set. It installs them into an isolated Python environment, so existing Colab imports do not require a kernel restart. The service account is passed to the analysis process through stdin, without a credential file or secret command-line argument. The analysis code is bundled with the notebook and does not require a GitHub checkout.
+
+The analysis worker sets `MPLBACKEND=Agg` before importing the plotting libraries. This allows the isolated process to generate report images even when the surrounding Colab session uses an inline Matplotlib backend.
 
 Use a standard CPU runtime with Python 3.12–3.14. Runtime availability and versions are controlled by Google; see the [Colab FAQ](https://research.google.com/colaboratory/faq.html). A notebook link does not grant access to another user's secrets or runtime.
 
@@ -85,10 +85,12 @@ py -3.12 run.py --check
 Include real Firebase upload and download:
 
 ```powershell
-py -3.12 run.py --check --cloud --credentials "C:\path\to\service-account.json"
+py -3.12 run.py --check --cloud --credentials "../private/service-account.json"
 ```
 
-Add `--quick` for a small verification dataset. Results are saved to `workspace/last_check.json` and `workspace/verification-results.zip`. Each service has its own status; a local success does not imply Firebase or Google Colab success.
+Replace the example credential path with the path to your own local file outside the repository. Add `--quick` for a small verification dataset. Results are saved to `workspace/last_check.json` and `workspace/verification-results.zip`.
+
+The local complete check verifies SQLite and, when requested, the Firebase round trip. It records `google_colab.status` as `not_run` because Colab executes separately. After running the notebook in Google Colab, use `verification.json` inside `office-climate-analysis.zip` to confirm that stage: it records the execution environment, record counts, integrity result and restored dataset checksum.
 
 The CLI also supports individual operations:
 
@@ -121,41 +123,38 @@ The practical workflow covers sensor simulation, edge preprocessing, relational 
 
 ## Validation
 
-Validated on **2026-11-27** with CPython **3.12.14** on Linux x86_64, including a clean environment installed from `requirements.lock` and an extracted project path containing spaces and Cyrillic characters.
+Validation results recorded on **2026-11-28** include native execution on **Windows 11 with Python 3.12**, execution in a **Google-hosted Colab runtime with Python 3.13**, and GitHub Actions checks on **Windows and Ubuntu with Python 3.12**.
 
 | Check | Result |
 | --- | --- |
 | Automated tests | **64 passed** |
-| Package statement coverage | **83.9%** (889 of 1059); subprocess CLI execution is outside this measurement |
 | Ruff analysis and formatting | Passed |
 | Streamlit views | All five pages passed AppTest rendering checks |
-| Launcher | Clean-environment check passed; server health endpoint returned HTTP 200 |
+| Windows application | Launched successfully; simulation, dashboard and cloud exchange were exercised |
+| GitHub Actions | Windows and Ubuntu verification jobs completed successfully |
 | SQLite | Integrity `ok`; no foreign-key violations |
-| Complete local scenario | **120,960** measurements; **99.9405%** data coverage |
+| Reference scenario | **120,960** records; **120,888** available readings; **72** unresolved gaps; **99.94%** coverage |
 | Real Firebase round trip | Upload, read-back and independent download passed; restored SHA-256 matched the SQLite dataset |
-| Compression | All three codecs restored identical bytes; selected **bzip2**, with **78.57%** saving for the complete JSON/Base64 package |
-| Notebook environment | Isolated installation and the actual analysis worker were replayed locally; the worker downloaded and verified all 120,960 Firebase measurements |
-| Runtime dependency audit | No known vulnerabilities reported by pip-audit on the validation date |
-| Windows dependency compatibility | Binary dependency resolution succeeded for Windows x64 / Python 3.12 |
+| Compression | All three codecs restored identical bytes; **bzip2** produced the smallest complete package in the reference scenario |
+| Compression chart | Compressed data and the complete JSON/Base64 package are displayed as separate horizontal bars |
+| Google Colab | Downloaded and verified **120,960** Firebase records, generated charts and exported the analysis archive |
+| Report consistency | CSV and JSON records matched; statistics, daily amplitudes and correlations were independently recalculated and matched the exported results |
+| Report images | All eight reference-scenario PNGs were valid and matched the images saved in the HTML report and executed notebook |
 
-The verified cloud run is `20261127T211852_e5d63ad6`, transfer `1078e2b80732f430a426920b`. Its restored dataset SHA-256 is:
+For the reference scenario, the complete bzip2 package was approximately **3.05 MB**, compared with **14.21 MB** of canonical JSON, giving **78.6%** transfer-size savings. MB denotes decimal megabytes. Sizes and timings depend on the dataset, configuration and execution environment.
 
-```text
-00caa9a9492ea9a43b4c7eb20e5e22799f80472a33e79791828752eb1d52f222
-```
+GitHub Actions records the outcome of each CI run. Local verification archives and the Colab analysis archive contain the corresponding execution metadata and integrity results. Retain those artifacts when reproducing an experiment.
 
-The final native Windows/PyCharm launch and execution in Google's managed Colab runtime remain to be performed on those systems. The browser preview was unavailable in the build environment; UI verification used Streamlit's application testing API rather than a claimed visual screenshot review. GitHub Actions is prepared and runs after publication. The test suite reports ten nonfatal seaborn/Matplotlib deprecation warnings.
+## Repository contents
 
-## Publish to GitHub
+| Path | Purpose |
+| --- | --- |
+| `run.py`, `start.bat`, `app.py` | Local launcher and dashboard entry points |
+| `office_climate/` | Simulation, processing, SQLite, analytics, compression, cloud exchange and reporting |
+| `notebooks/office-climate-analysis.ipynb` | Self-contained Colab analysis notebook |
+| `tools/build_notebook.py` | Builds the notebook with the current project package |
+| `tests/` | Automated pipeline, cloud transport, dashboard and notebook checks |
+| `requirements.lock`, `pyproject.toml` | Dependency lock and package configuration |
+| `.github/workflows/ci.yml` | Windows and Linux CI workflow |
 
-For the empty repository prepared for this project:
-
-```powershell
-git init -b main
-git add .
-git commit -m "Build office climate simulation and cloud analytics"
-git remote add origin https://github.com/snakyv/office-climate-monitor.git
-git push -u origin main
-```
-
-Keep generated data and credentials outside the commit. This source archive contains one README, one Colab notebook, the application, its tests and required configuration.
+Runtime datasets, reports, virtual environments and credentials are kept outside version control. Share the source archive separately from any private credentials or local connection settings.
